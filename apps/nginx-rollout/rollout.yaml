@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: nginx-rollout
+spec:
+  replicas: 5
+  revisionHistoryLimit: 3          # keep the last 3 versions' ReplicaSets
+  selector:
+    matchLabels:
+      app: nginx
+  template:                        # exactly like a Deployment's template
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.26
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+  strategy:
+    canary:
+      maxSurge: 1                  # at most 1 pod above "replicas" during a release
+      maxUnavailable: 0            # never go below "replicas" ready pods
+      steps:
+        - setWeight: 20            # 1. 20% of pods on the new version
+        - pause: {duration: 60s}   # 2. wait a minute and watch
+        - setWeight: 50            # 3. about half
+        - pause: {duration: 60s}   # 4. wait again
+        - setWeight: 100           # 5. everyone
