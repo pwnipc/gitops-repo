@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-app
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"      # after the ConfigMap
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27
+          ports:
+            - containerPort: 80
+          env:
+            - name: ENVIRONMENT
+              valueFrom:
+                configMapKeyRef:          # read one value from the ConfigMap
+                  name: nginx-config
+                  key: environment
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: nginx-config
+                  key: log_level
+          volumeMounts:                   # show the ConfigMap's index.html
+            - name: html
+              mountPath: /usr/share/nginx/html
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+      volumes:
+        - name: html
+          configMap:
+            name: nginx-config
+            items:
+              - key: index.html
+                path: index.html
