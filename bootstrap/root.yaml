@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/pwnipc/gitops-repo.git
+    targetRevision: main
+    path: apps                    # the folder full of Application files
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd             # the child Applications go in argocd
+  syncPolicy:
+    automated:
+      prune: true                 # delete a child app when its file is removed
+      selfHeal: true

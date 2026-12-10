@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prod-app
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/pwnipc/gitops-repo.git
+    targetRevision: main
+    path: prod
+  destination:
+    server: https://kubernetes.default.svc   # this cluster, for now (Lab 5 changes it)
+    namespace: prod
+  syncPolicy:                              # NO "automated": a person syncs prod
+    syncOptions:
+      - CreateNamespace=true
